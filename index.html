@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Company Vault">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="manifest" href="./manifest.json">
+    <title>Company Vault</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        :root{--primary:#6366f1;--primary-dark:#4f46e5;--bg:#0f0f1a;--bg-secondary:#1a1a2e;--card:#16213e;--text:#e5e5e5;--text-secondary:#9ca3af;--border:#2d2d44;--success:#10b981;--danger:#ef4444;--safe-top:env(safe-area-inset-top);--safe-bottom:env(safe-area-inset-bottom)}
+        body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-top:var(--safe-top);padding-bottom:calc(70px + var(--safe-bottom))}
+        .lock-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;padding:20px}
+        .lock-screen.hidden{display:none}
+        .lock-icon{font-size:64px;margin-bottom:20px}
+        .lock-title{font-size:24px;font-weight:700;margin-bottom:30px}
+        .pin-input{display:flex;gap:10px;margin-bottom:20px}
+        .pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--primary);transition:all .2s}
+        .pin-dot.filled{background:var(--primary)}
+        .pin-dot.error{border-color:var(--danger);background:var(--danger)}
+        .numpad{display:grid;grid-template-columns:repeat(3,70px);gap:15px}
+        .numpad-btn{width:70px;height:70px;border-radius:50%;border:none;background:var(--card);color:var(--text);font-size:24px;font-weight:600;cursor:pointer;transition:all .2s}
+        .numpad-btn:active{background:var(--primary);transform:scale(.95)}
+        .numpad-btn.empty{background:transparent;cursor:default}
+        .header{background:rgba(15,15,26,.9);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:15px 20px;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border)}
+        .header h1{font-size:28px;font-weight:700}
+        .header-subtitle{font-size:13px;color:var(--text-secondary);margin-top:2px}
+        .search-box{background:var(--card);border-radius:10px;padding:12px 15px;display:flex;align-items:center;gap:10px;margin:15px}
+        .search-box input{flex:1;background:none;border:none;color:var(--text);font-size:16px;outline:none}
+        .search-box input::placeholder{color:var(--text-secondary)}
+        .content{padding:15px}
+        .section-title{font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-left:5px}
+        .card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px}
+        .card-title{font-size:17px;font-weight:600;margin-bottom:8px}
+        .card-text{font-size:15px;color:var(--text-secondary);line-height:1.4}
+        .categories-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+        .category-card{background:var(--card);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;text-align:center}
+        .category-card:active{transform:scale(.98);background:var(--bg-secondary)}
+        .category-icon{font-size:32px;margin-bottom:8px}
+        .category-name{font-size:14px;font-weight:600}
+        .category-count{font-size:12px;color:var(--text-secondary);margin-top:4px}
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+        .btn-primary{background:var(--primary);color:#fff}
+        .btn-primary:active{background:var(--primary-dark);transform:scale(.98)}
+        .btn-secondary{background:var(--bg-secondary);color:var(--text)}
+        .btn-danger{background:var(--danger);color:#fff}
+        .btn-small{padding:8px 14px;font-size:13px}
+        .input{width:100%;padding:12px 15px;border:1px solid var(--border);border-radius:10px;font-size:16px;background:var(--bg-secondary);color:var(--text);transition:border-color .2s}
+        .input:focus{outline:none;border-color:var(--primary)}
+        .input::placeholder{color:var(--text-secondary)}
+        .form-group{margin-bottom:15px}
+        .form-label{display:block;font-size:13px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+        select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath fill='%239ca3af' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:35px}
+        textarea.input{resize:vertical;min-height:80px}
+        .nav-bottom{position:fixed;bottom:0;left:0;right:0;background:rgba(15,15,26,.95);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0;padding-bottom:calc(8px + var(--safe-bottom));z-index:100}
+        .nav-item{display:flex;flex-direction:column;align-items:center;padding:5px 15px;color:var(--text-secondary);font-size:10px;cursor:pointer;transition:color .2s}
+        .nav-item.active{color:var(--primary)}
+        .nav-icon{font-size:24px;margin-bottom:2px}
+        .list{background:var(--card);border-radius:12px;overflow:hidden}
+        .list-item{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;gap:12px}
+        .list-item:last-child{border-bottom:none}
+        .list-item:active{background:var(--bg-secondary)}
+        .list-item-icon{font-size:24px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);border-radius:10px}
+        .list-item-content{flex:1;min-width:0}
+        .list-item-title{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .list-item-subtitle{font-size:13px;color:var(--text-secondary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .list-item-arrow{color:var(--text-secondary);font-size:18px}
+        .detail-field{margin-bottom:16px;background:var(--card);border-radius:10px;padding:12px}
+        .detail-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+        .detail-label{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px}
+        .detail-value{font-size:16px;color:var(--text);word-break:break-word}
+        .detail-value.password{font-family:monospace;letter-spacing:2px}
+        .detail-value a{color:var(--primary);text-decoration:none}
+        .detail-image{max-width:100%;border-radius:8px;margin-top:8px}
+        .copy-btn{width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);border:none;border-radius:8px;cursor:pointer;transition:all .2s}
+        .copy-btn:active{background:var(--primary);transform:scale(.95)}
+        .copy-btn svg{width:18px;height:18px;stroke:var(--primary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+        .copy-btn:active svg{stroke:#fff}
+        .detail-actions{display:flex;gap:6px}
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:flex-end;justify-content:center;z-index:1000}
+        .modal-overlay.active{display:flex}
+        .modal{background:var(--bg-secondary);width:100%;max-width:500px;border-radius:20px 20px 0 0;max-height:90vh;overflow-y:auto;animation:slideUp .3s ease}
+        @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+        .modal-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg-secondary)}
+        .modal-title{font-size:18px;font-weight:600}
+        .modal-close{width:30px;height:30px;border-radius:50%;background:var(--card);border:none;color:var(--text);font-size:18px;cursor:pointer}
+        .modal-body{padding:20px}
+        .custom-fields-section{margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+        .custom-field-row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+        .custom-field-row .input{flex:1}
+        .custom-field-type{width:100px;flex-shrink:0}
+        .remove-field-btn{width:40px;height:44px;border:none;background:var(--danger);color:#fff;border-radius:10px;cursor:pointer;font-size:18px;flex-shrink:0}
+        .add-field-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border:2px dashed var(--border);background:transparent;color:var(--text-secondary);border-radius:10px;cursor:pointer;font-size:14px;margin-top:10px;transition:all .2s}
+        .add-field-btn:hover{border-color:var(--primary);color:var(--primary)}
+        .empty-state{text-align:center;padding:40px 20px}
+        .empty-icon{font-size:48px;margin-bottom:15px}
+        .empty-title{font-size:18px;font-weight:600;margin-bottom:8px}
+        .empty-text{font-size:14px;color:var(--text-secondary)}
+        .text-center{text-align:center}.mb-10{margin-bottom:10px}.mb-20{margin-bottom:20px}.mt-20{margin-top:20px}.flex{display:flex}.flex-between{justify-content:space-between;align-items:center}.gap-10{gap:10px}
+        .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--text);padding:12px 20px;border-radius:10px;font-size:14px;z-index:2000;opacity:0;transition:opacity .3s;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+        .toast.show{opacity:1}
+        .toast.success{border-left:4px solid var(--success)}
+        .toast.error{border-left:4px solid var(--danger)}
+        .fab{position:fixed;bottom:calc(80px + var(--safe-bottom));right:20px;width:56px;height:56px;border-radius:16px;background:var(--primary);color:#fff;border:none;font-size:28px;cursor:pointer;box-shadow:0 4px 20px rgba(99,102,241,.4);z-index:50;display:flex;align-items:center;justify-content:center}
+        .fab:active{transform:scale(.95)}
+        .image-preview{max-width:100%;max-height:200px;border-radius:8px;margin-top:8px;object-fit:contain}
+        .image-input-wrapper{display:flex;flex-direction:column;gap:8px}
+        .image-input-wrapper input[type=file]{display:none}
+        .image-upload-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:2px dashed var(--border);background:transparent;color:var(--text-secondary);border-radius:10px;cursor:pointer;font-size:14px}
+    </style>
+</head>
+<body>
+    <div class="lock-screen" id="lockScreen">
+        <div class="lock-icon">🔐</div>
+        <div class="lock-title">Company Vault</div>
+        <div class="pin-input" id="pinDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
+        <div id="pinMessage" style="color:var(--text-secondary);margin-bottom:20px;font-size:14px">Введите PIN-код</div>
+        <div class="numpad" id="numpad">
+            <button class="numpad-btn" data-num="1">1</button><button class="numpad-btn" data-num="2">2</button><button class="numpad-btn" data-num="3">3</button>
+            <button class="numpad-btn" data-num="4">4</button><button class="numpad-btn" data-num="5">5</button><button class="numpad-btn" data-num="6">6</button>
+            <button class="numpad-btn" data-num="7">7</button><button class="numpad-btn" data-num="8">8</button><button class="numpad-btn" data-num="9">9</button>
+            <button class="numpad-btn empty"></button><button class="numpad-btn" data-num="0">0</button><button class="numpad-btn" data-action="delete">⌫</button>
+        </div>
+    </div>
+    <div id="app"></div>
+    <div class="modal-overlay" id="modalOverlay"><div class="modal"><div class="modal-header"><span class="modal-title" id="modalTitle"></span><button class="modal-close" onclick="App.closeModal()">×</button></div><div class="modal-body" id="modalBody"></div></div></div>
+    <div class="toast" id="toast"></div>
+<script>
+const ICONS={copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" ry="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',eye:'<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',eyeOff:'<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',plus:'<svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'};
+
+class VaultCore{constructor(c){this.config=c;this.db=null;this.currentModule=null;this.modules={};this.isLocked=true;this.pin='';this.storedPin=null}
+async init(){await this.initDB();await this.loadSettings();this.initLockScreen();if(!this.storedPin)this.showSetupPin()}
+async initDB(){return new Promise((res,rej)=>{const r=indexedDB.open(this.config.dbName,this.config.dbVersion);r.onerror=()=>rej(r.error);r.onsuccess=()=>{this.db=r.result;res()};r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('vault')){const s=db.createObjectStore('vault',{keyPath:'id'});s.createIndex('category','category',{unique:false})}if(!db.objectStoreNames.contains('settings'))db.createObjectStore('settings',{keyPath:'key'})}})}
+async loadSettings(){const p=await this.dbGet('settings','pin');this.storedPin=p?p.value:null}
+async saveSetting(k,v){await this.dbSave('settings',{key:k,value:v})}
+initLockScreen(){document.getElementById('numpad').addEventListener('click',e=>{const b=e.target.closest('.numpad-btn');if(!b)return;if(b.dataset.num!==undefined)this.addPinDigit(b.dataset.num);else if(b.dataset.action==='delete')this.removePinDigit()})}
+addPinDigit(d){if(this.pin.length>=4)return;this.pin+=d;this.updatePinDots();if(this.pin.length===4)setTimeout(()=>this.checkPin(),200)}
+removePinDigit(){this.pin=this.pin.slice(0,-1);this.updatePinDots()}
+updatePinDots(){document.querySelectorAll('.pin-dot').forEach((d,i)=>{d.classList.remove('filled','error');if(i<this.pin.length)d.classList.add('filled')})}
+showSetupPin(){document.getElementById('pinMessage').textContent='Создайте PIN-код';this.setupMode=true;this.newPin=null}
+async checkPin(){if(this.setupMode){if(!this.newPin){this.newPin=this.pin;this.pin='';this.updatePinDots();document.getElementById('pinMessage').textContent='Повторите PIN-код'}else{if(this.pin===this.newPin){await this.saveSetting('pin',this.pin);this.storedPin=this.pin;this.setupMode=false;this.unlock()}else{this.showPinError('PIN-коды не совпадают');this.newPin=null;document.getElementById('pinMessage').textContent='Создайте PIN-код'}}}else{if(this.pin===this.storedPin)this.unlock();else this.showPinError('Неверный PIN-код')}}
+showPinError(m){document.querySelectorAll('.pin-dot').forEach(d=>d.classList.add('error'));document.getElementById('pinMessage').textContent=m;setTimeout(()=>{this.pin='';this.updatePinDots();document.getElementById('pinMessage').textContent='Введите PIN-код'},1000)}
+unlock(){this.isLocked=false;this.pin='';document.getElementById('lockScreen').classList.add('hidden');this.startApp()}
+lock(){this.isLocked=true;this.pin='';this.updatePinDots();document.getElementById('lockScreen').classList.remove('hidden');document.getElementById('pinMessage').textContent='Введите PIN-код'}
+startApp(){this.render();this.navigate('home')}
+registerModule(id,m){this.modules[id]=m;m.init(this.getAPI())}
+getAPI(){return{db:{save:(s,d)=>this.dbSave(s,d),get:(s,id)=>this.dbGet(s,id),getAll:(s,i,v)=>this.dbGetAll(s,i,v),delete:(s,id)=>this.dbDelete(s,id),clear:s=>this.dbClear(s)},showModal:o=>this.showModal(o),closeModal:()=>this.closeModal(),showToast:(m,t)=>this.showToast(m,t),navigate:(id,p)=>this.navigate(id,p),refresh:()=>this.refreshModule(),generateId:()=>this.generateId(),formatDate:d=>this.formatDate(d),copyToClipboard:t=>this.copyToClipboard(t),lock:()=>this.lock()}}
+async navigate(id,p={}){if(!this.modules[id])return;this.currentModule=id;this.currentParams=p;document.querySelectorAll('.nav-item').forEach(i=>i.classList.toggle('active',i.dataset.module===id));const m=this.modules[id];if(m.activate)await m.activate(p);this.refreshModule()}
+refreshModule(){const m=this.modules[this.currentModule];if(!m)return;const c=document.getElementById('content');if(c)c.innerHTML=m.render(this.currentParams)}
+render(){const app=document.getElementById('app');const nav=Object.entries(this.modules).filter(([,m])=>m.showInNav!==false).map(([id,m])=>`<div class="nav-item" data-module="${id}" onclick="App.navigate('${id}')"><span class="nav-icon">${m.icon}</span><span>${m.name}</span></div>`).join('');app.innerHTML=`<header class="header"><h1>${this.config.appName}</h1><div class="header-subtitle">Защищённое хранилище</div></header><div class="content" id="content"></div><nav class="nav-bottom">${nav}</nav>`}
+async dbSave(s,d){return new Promise((res,rej)=>{const tx=this.db.transaction(s,'readwrite');const st=tx.objectStore(s);const r=st.put(d);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async dbGet(s,id){return new Promise((res,rej)=>{const tx=this.db.transaction(s,'readonly');const st=tx.objectStore(s);const r=st.get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async dbGetAll(s,idx,val){return new Promise((res,rej)=>{const tx=this.db.transaction(s,'readonly');const st=tx.objectStore(s);let r;if(idx&&val!==undefined){r=st.index(idx).getAll(val)}else{r=st.getAll()}r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})}
+async dbDelete(s,id){return new Promise((res,rej)=>{const tx=this.db.transaction(s,'readwrite');const r=tx.objectStore(s).delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+async dbClear(s){return new Promise((res,rej)=>{const tx=this.db.transaction(s,'readwrite');const r=tx.objectStore(s).clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+showModal(o){document.getElementById('modalTitle').textContent=o.title||'';document.getElementById('modalBody').innerHTML=o.body||'';document.getElementById('modalOverlay').classList.add('active')}
+closeModal(){document.getElementById('modalOverlay').classList.remove('active')}
+showToast(m,t='info'){const toast=document.getElementById('toast');toast.textContent=m;toast.className=`toast show ${t}`;setTimeout(()=>toast.classList.remove('show'),2500)}
+async copyToClipboard(t){try{await navigator.clipboard.writeText(t);this.showToast('Скопировано','success')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);this.showToast('Скопировано','success')}}
+generateId(){return Date.now().toString(36)+Math.random().toString(36).substr(2)}
+formatDate(d){if(!d)return'';return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}}
+
+const CATEGORIES={access:{name:'Доступы',icon:'🔑',fields:['name','url','login','password','notes']},requisites:{name:'Реквизиты',icon:'🏢',fields:['name','inn','kpp','ogrn','address','bank','account','bik','notes']},contacts:{name:'Контакты',icon:'👤',fields:['name','position','company','phone','email','telegram','notes']},links:{name:'Ссылки',icon:'🔗',fields:['name','url','description','notes']},docs:{name:'Документы',icon:'📄',fields:['name','location','description','notes']},other:{name:'Прочее',icon:'📦',fields:['name','content','notes']}};
+const FIELD_LABELS={name:'Название',url:'URL',login:'Логин',password:'Пароль',notes:'Заметки',inn:'ИНН',kpp:'КПП',ogrn:'ОГРН',address:'Адрес',bank:'Банк',account:'Р/счёт',bik:'БИК',position:'Должность',company:'Компания',phone:'Телефон',email:'Email',telegram:'Telegram',location:'Расположение',description:'Описание',content:'Содержимое'};
+const CUSTOM_FIELD_TYPES={text:{name:'Текст',icon:'📝'},number:{name:'Число',icon:'🔢'},link:{name:'Ссылка',icon:'🔗'},image:{name:'Картинка',icon:'🖼️'}};
+
+const HomeModule={name:'Главная',icon:'🏠',api:null,counts:{},recentItems:[],
+async init(api){this.api=api},
+async activate(){await this.loadData()},
+async loadData(){const all=await this.api.db.getAll('vault');this.counts={};Object.keys(CATEGORIES).forEach(c=>this.counts[c]=0);all.forEach(i=>{if(this.counts[i.category]!==undefined)this.counts[i.category]++});this.recentItems=all.sort((a,b)=>new Date(b.updated||b.created)-new Date(a.updated||a.created)).slice(0,5)},
+render(){const cats=Object.entries(CATEGORIES).map(([id,c])=>`<div class="category-card" onclick="App.navigate('vault',{category:'${id}'})"><div class="category-icon">${c.icon}</div><div class="category-name">${c.name}</div><div class="category-count">${this.counts[id]||0}</div></div>`).join('');const recent=this.recentItems.length?`<div class="section-title mt-20">Недавние</div><div class="list">${this.recentItems.map(i=>`<div class="list-item" onclick="VaultModule.showItem('${i.id}')"><div class="list-item-icon">${CATEGORIES[i.category]?.icon||'📄'}</div><div class="list-item-content"><div class="list-item-title">${i.name}</div><div class="list-item-subtitle">${CATEGORIES[i.category]?.name||''}</div></div><span class="list-item-arrow">›</span></div>`).join('')}</div>`:'';const total=Object.values(this.counts).reduce((a,b)=>a+b,0);return`<div class="section-title">Категории</div><div class="categories-grid">${cats}</div>${recent}<div class="card mt-20" style="text-align:center"><div style="font-size:32px;margin-bottom:10px">🔒</div><div class="card-title">Записей: ${total}</div><div class="card-text">Данные локально</div></div>`}};
+
+const VaultModule={name:'Записи',icon:'📂',api:null,items:[],currentCategory:null,searchQuery:'',customFieldsCount:0,
+async init(api){this.api=api},
+async activate(p={}){this.currentCategory=p.category||null;this.searchQuery='';await this.loadItems()},
+async loadItems(){this.items=this.currentCategory?await this.api.db.getAll('vault','category',this.currentCategory):await this.api.db.getAll('vault');this.items.sort((a,b)=>a.name.localeCompare(b.name,'ru'))},
+filterItems(){if(!this.searchQuery)return this.items;const q=this.searchQuery.toLowerCase();return this.items.filter(i=>i.name.toLowerCase().includes(q)||(i.login&&i.login.toLowerCase().includes(q))||(i.url&&i.url.toLowerCase().includes(q)))},
+render(){const cat=this.currentCategory?CATEGORIES[this.currentCategory]:null;const title=cat?cat.name:'Все записи';const icon=cat?cat.icon:'📂';const f=this.filterItems();let list='';if(!f.length){list=`<div class="empty-state"><div class="empty-icon">${this.searchQuery?'🔍':'📭'}</div><div class="empty-title">${this.searchQuery?'Не найдено':'Пусто'}</div></div>`}else{list=`<div class="list">${f.map(i=>`<div class="list-item" onclick="VaultModule.showItem('${i.id}')"><div class="list-item-icon">${CATEGORIES[i.category]?.icon||'📄'}</div><div class="list-item-content"><div class="list-item-title">${i.name}</div><div class="list-item-subtitle">${i.login||i.url||i.phone||i.inn||''}</div></div><span class="list-item-arrow">›</span></div>`).join('')}</div>`}const back=this.currentCategory?`<button class="btn btn-secondary btn-small" onclick="App.navigate('home')">←</button>`:'';return`<div class="flex flex-between mb-10">${back}<span style="font-size:20px">${icon} ${title}</span><span style="color:var(--text-secondary)">${f.length}</span></div><div class="search-box"><span>🔍</span><input type="text" id="searchInput" placeholder="Поиск..." value="${this.searchQuery}" oninput="VaultModule.search(this.value)"></div>${list}<button class="fab" onclick="VaultModule.showAddModal()">+</button>`},
+search(q){this.searchQuery=q;this.api.refresh()},
+showAddModal(){this.customFieldsCount=0;const opts=Object.entries(CATEGORIES).map(([id,c])=>`<option value="${id}" ${id===this.currentCategory?'selected':''}>${c.icon} ${c.name}</option>`).join('');this.api.showModal({title:'Новая запись',body:`<div class="form-group"><label class="form-label">Категория</label><select class="input" id="newCategory" onchange="VaultModule.updateFormFields()">${opts}</select></div><div id="formFields"></div><div class="custom-fields-section"><div class="section-title">Доп. поля</div><div id="customFields"></div><button type="button" class="add-field-btn" onclick="VaultModule.addCustomField()">${ICONS.plus} Добавить поле</button></div><button class="btn btn-primary mt-20" style="width:100%" onclick="VaultModule.saveItem()">💾 Сохранить</button>`});this.updateFormFields()},
+updateFormFields(){const cat=document.getElementById('newCategory').value;const fields=CATEGORIES[cat].fields;document.getElementById('formFields').innerHTML=fields.map(f=>{const isPwd=f==='password';const isTA=['notes','content','description'].includes(f);return isTA?`<div class="form-group"><label class="form-label">${FIELD_LABELS[f]}</label><textarea class="input" id="field_${f}" rows="3"></textarea></div>`:`<div class="form-group"><label class="form-label">${FIELD_LABELS[f]}</label><input type="${isPwd?'password':'text'}" class="input" id="field_${f}"></div>`}).join('')},
+addCustomField(){const c=document.getElementById('customFields');const idx=this.customFieldsCount++;const opts=Object.entries(CUSTOM_FIELD_TYPES).map(([id,t])=>`<option value="${id}">${t.icon} ${t.name}</option>`).join('');c.insertAdjacentHTML('beforeend',`<div class="custom-field-row" id="cfr_${idx}"><select class="input custom-field-type" id="ct_${idx}" onchange="VaultModule.updateCFInput(${idx})">${opts}</select><input type="text" class="input" id="cl_${idx}" placeholder="Название"><button type="button" class="remove-field-btn" onclick="VaultModule.removeCF(${idx})">×</button></div><div class="form-group" id="cv_${idx}"><input type="text" class="input" id="ci_${idx}" placeholder="Значение"></div>`)},
+updateCFInput(idx){const t=document.getElementById(`ct_${idx}`).value;const c=document.getElementById(`cv_${idx}`);let h='';switch(t){case'number':h=`<input type="number" class="input" id="ci_${idx}">`;break;case'link':h=`<input type="url" class="input" id="ci_${idx}" placeholder="https://...">`;break;case'image':h=`<div class="image-input-wrapper"><label class="image-upload-btn" for="cf_${idx}">🖼️ Выбрать</label><input type="file" id="cf_${idx}" accept="image/*" onchange="VaultModule.handleImg(${idx})"><input type="hidden" id="ci_${idx}"><img id="cp_${idx}" class="image-preview" style="display:none"></div>`;break;default:h=`<input type="text" class="input" id="ci_${idx}">`}c.innerHTML=h},
+handleImg(idx){const f=document.getElementById(`cf_${idx}`).files[0];if(!f)return;const r=new FileReader();r.onload=e=>{document.getElementById(`ci_${idx}`).value=e.target.result;const p=document.getElementById(`cp_${idx}`);p.src=e.target.result;p.style.display='block'};r.readAsDataURL(f)},
+removeCF(idx){document.getElementById(`cfr_${idx}`)?.remove();document.getElementById(`cv_${idx}`)?.remove()},
+collectCF(){const cf=[];for(let i=0;i<this.customFieldsCount;i++){if(!document.getElementById(`cfr_${i}`))continue;const t=document.getElementById(`ct_${i}`).value;const l=document.getElementById(`cl_${i}`).value.trim();const v=document.getElementById(`ci_${i}`)?.value?.trim()||'';if(l&&v)cf.push({type:t,label:l,value:v})}return cf},
+async saveItem(id=null){const cat=document.getElementById('newCategory').value;const fields=CATEGORIES[cat].fields;const item={id:id||this.api.generateId(),category:cat,created:id?undefined:new Date().toISOString(),updated:new Date().toISOString()};fields.forEach(f=>{const el=document.getElementById(`field_${f}`);if(el)item[f]=el.value.trim()});item.customFields=this.collectCF();if(!item.name){this.api.showToast('Введите название','error');return}if(id){const ex=await this.api.db.get('vault',id);if(ex)item.created=ex.created}await this.api.db.save('vault',item);await this.loadItems();this.api.closeModal();this.api.showToast(id?'✅ Обновлено':'✅ Добавлено','success');this.api.refresh()},
+async showItem(id){const item=await this.api.db.get('vault',id);if(!item)return;const cat=CATEGORIES[item.category];const fHtml=cat.fields.map(f=>{if(!item[f])return'';const isPwd=f==='password';const v=item[f];const ev=v.replace(/'/g,"\\'");return`<div class="detail-field"><div class="detail-header"><span class="detail-label">${FIELD_LABELS[f]}</span><div class="detail-actions">${isPwd?`<button class="copy-btn" onclick="VaultModule.togglePwd('${f}','${ev}')">${ICONS.eye}</button>`:''}<button class="copy-btn" onclick="App.copyToClipboard('${ev}')">${ICONS.copy}</button></div></div><div class="detail-value ${isPwd?'password':''}" id="val_${f}">${isPwd?'••••••••':this.fmtVal(f,v)}</div></div>`}).join('');const cfHtml=(item.customFields||[]).map(cf=>{const ev=cf.value.replace(/'/g,"\\'");let vHtml='';switch(cf.type){case'link':vHtml=`<div class="detail-value"><a href="${cf.value}" target="_blank">${cf.value}</a></div>`;break;case'image':vHtml=`<img src="${cf.value}" class="detail-image">`;break;default:vHtml=`<div class="detail-value">${cf.value}</div>`}return`<div class="detail-field"><div class="detail-header"><span class="detail-label">${CUSTOM_FIELD_TYPES[cf.type]?.icon||'📝'} ${cf.label}</span>${cf.type!=='image'?`<div class="detail-actions"><button class="copy-btn" onclick="App.copyToClipboard('${ev}')">${ICONS.copy}</button></div>`:''}</div>${vHtml}</div>`}).join('');this.api.showModal({title:`${cat.icon} ${item.name}`,body:`${fHtml}${cfHtml}<div style="font-size:12px;color:var(--text-secondary);margin-top:16px">Создано: ${this.api.formatDate(item.created)}</div><div class="flex gap-10 mt-20"><button class="btn btn-secondary" style="flex:1" onclick="VaultModule.editItem('${id}')">✏️ Изменить</button><button class="btn btn-danger" style="flex:1" onclick="VaultModule.deleteItem('${id}')">🗑️ Удалить</button></div>`})},
+fmtVal(f,v){if(f==='url'&&v.startsWith('http'))return`<a href="${v}" target="_blank">${v}</a>`;if(f==='phone')return`<a href="tel:${v}">${v}</a>`;if(f==='email')return`<a href="mailto:${v}">${v}</a>`;if(f==='telegram'){const u=v.startsWith('@')?v.slice(1):v;return`<a href="https://t.me/${u}" target="_blank">${v}</a>`}return v},
+togglePwd(f,v){const el=document.getElementById(`val_${f}`);if(el.textContent==='••••••••')el.textContent=v;else el.textContent='••••••••'},
+async editItem(id){const item=await this.api.db.get('vault',id);if(!item)return;this.customFieldsCount=0;const catOpts=Object.entries(CATEGORIES).map(([cid,c])=>`<option value="${cid}" ${cid===item.category?'selected':''}>${c.icon} ${c.name}</option>`).join('');const fields=CATEGORIES[item.category].fields;const fHtml=fields.map(f=>{const isTA=['notes','content','description'].includes(f);const v=item[f]||'';return isTA?`<div class="form-group"><label class="form-label">${FIELD_LABELS[f]}</label><textarea class="input" id="field_${f}" rows="3">${v}</textarea></div>`:`<div class="form-group"><label class="form-label">${FIELD_LABELS[f]}</label><input type="text" class="input" id="field_${f}" value="${v}"></div>`}).join('');const cfHtml=(item.customFields||[]).map((cf,idx)=>{this.customFieldsCount=idx+1;const tOpts=Object.entries(CUSTOM_FIELD_TYPES).map(([tid,t])=>`<option value="${tid}" ${tid===cf.type?'selected':''}>${t.icon} ${t.name}</option>`).join('');let vInput='';if(cf.type==='image'){vInput=`<div class="image-input-wrapper"><label class="image-upload-btn" for="cf_${idx}">🖼️ Изменить</label><input type="file" id="cf_${idx}" accept="image/*" onchange="VaultModule.handleImg(${idx})"><input type="hidden" id="ci_${idx}" value="${cf.value}"><img id="cp_${idx}" class="image-preview" src="${cf.value}" style="display:block"></div>`}else{const iType=cf.type==='number'?'number':(cf.type==='link'?'url':'text');vInput=`<input type="${iType}" class="input" id="ci_${idx}" value="${cf.value}">`}return`<div class="custom-field-row" id="cfr_${idx}"><select class="input custom-field-type" id="ct_${idx}" onchange="VaultModule.updateCFInput(${idx})">${tOpts}</select><input type="text" class="input" id="cl_${idx}" value="${cf.label}"><button type="button" class="remove-field-btn" onclick="VaultModule.removeCF(${idx})">×</button></div><div class="form-group" id="cv_${idx}">${vInput}</div>`}).join('');this.api.showModal({title:'Редактирование',body:`<div class="form-group"><label class="form-label">Категория</label><select class="input" id="newCategory" disabled>${catOpts}</select></div>${fHtml}<div class="custom-fields-section"><div class="section-title">Доп. поля</div><div id="customFields">${cfHtml}</div><button type="button" class="add-field-btn" onclick="VaultModule.addCustomField()">${ICONS.plus} Добавить поле</button></div><button class="btn btn-primary mt-20" style="width:100%" onclick="VaultModule.saveItem('${id}')">💾 Сохранить</button>`})},
+async deleteItem(id){if(!confirm('Удалить?'))return;await this.api.db.delete('vault',id);await this.loadItems();this.api.closeModal();this.api.showToast('🗑️ Удалено','success');this.api.refresh()}};
+
+const SettingsModule={name:'Настройки',icon:'⚙️',api:null,
+init(api){this.api=api},
+render(){return`<div class="list"><div class="list-item" onclick="SettingsModule.exportData()"><div class="list-item-icon">📤</div><div class="list-item-content"><div class="list-item-title">Экспорт</div><div class="list-item-subtitle">Резервная копия</div></div><span class="list-item-arrow">›</span></div><div class="list-item" onclick="SettingsModule.importData()"><div class="list-item-icon">📥</div><div class="list-item-content"><div class="list-item-title">Импорт</div><div class="list-item-subtitle">Загрузить из файла</div></div><span class="list-item-arrow">›</span></div><div class="list-item" onclick="SettingsModule.changePin()"><div class="list-item-icon">🔐</div><div class="list-item-content"><div class="list-item-title">Сменить PIN</div></div><span class="list-item-arrow">›</span></div><div class="list-item" onclick="SettingsModule.lockApp()"><div class="list-item-icon">🔒</div><div class="list-item-content"><div class="list-item-title">Заблокировать</div></div><span class="list-item-arrow">›</span></div></div><div class="list mt-20"><div class="list-item" onclick="SettingsModule.clearData()"><div class="list-item-icon">🗑️</div><div class="list-item-content"><div class="list-item-title" style="color:var(--danger)">Удалить всё</div></div><span class="list-item-arrow">›</span></div></div><div class="card mt-20"><div class="card-title">Company Vault v2.0</div><div class="card-text">✓ Кастомные поля<br>✓ Изображения<br>✓ Локальное хранение</div></div>`},
+async exportData(){const d=await this.api.db.getAll('vault');const blob=new Blob([JSON.stringify({version:'2.0',exported:new Date().toISOString(),data:d},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`vault_${new Date().toISOString().split('T')[0]}.json`;a.click();this.api.showToast(`📤 Экспортировано ${d.length}`,'success')},
+importData(){const inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();const obj=JSON.parse(t);const d=obj.data||obj;let c=0;for(const i of d){if(i.id&&i.category){await this.api.db.save('vault',i);c++}}this.api.showToast(`📥 Импортировано ${c}`,'success')}catch(er){this.api.showToast('❌ Ошибка','error')}};inp.click()},
+changePin(){this.api.showModal({title:'Смена PIN',body:`<div class="form-group"><label class="form-label">Текущий</label><input type="password" class="input" id="curPin" maxlength="4" inputmode="numeric"></div><div class="form-group"><label class="form-label">Новый</label><input type="password" class="input" id="newPin" maxlength="4" inputmode="numeric"></div><div class="form-group"><label class="form-label">Повтор</label><input type="password" class="input" id="cfmPin" maxlength="4" inputmode="numeric"></div><button class="btn btn-primary" style="width:100%" onclick="SettingsModule.savePin()">Сохранить</button>`})},
+async savePin(){const cur=document.getElementById('curPin').value;const np=document.getElementById('newPin').value;const cfm=document.getElementById('cfmPin').value;const stored=await this.api.db.get('settings','pin');if(cur!==stored.value){this.api.showToast('Неверный PIN','error');return}if(np.length!==4||!/^\d+$/.test(np)){this.api.showToast('PIN: 4 цифры','error');return}if(np!==cfm){this.api.showToast('Не совпадают','error');return}await this.api.db.save('settings',{key:'pin',value:np});this.api.closeModal();this.api.showToast('✅ PIN изменён','success')},
+lockApp(){this.api.lock()},
+clearData(){if(!confirm('Удалить ВСЕ?'))return;if(!confirm('Точно?'))return;this.api.db.clear('vault');this.api.showToast('🗑️ Удалено','success');this.api.navigate('home')}};
+
+const App=new VaultCore({dbName:'CompanyVaultDB',dbVersion:2,appName:'Company Vault'});
+App.registerModule('home',HomeModule);
+App.registerModule('vault',VaultModule);
+App.registerModule('settings',SettingsModule);
+document.addEventListener('DOMContentLoaded',()=>App.init());
+window.App=App;window.VaultModule=VaultModule;window.SettingsModule=SettingsModule;
+</script>
+</body>
+</html>
